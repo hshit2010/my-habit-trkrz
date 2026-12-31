@@ -1,0 +1,2999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bullet Journal — Monthly Habit Tracker, Sleep Graph & 2027 Goals</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & PAPER AESTHETIC
+       ========================================================================== */
+    :root {
+      --desk-bg: #ebe8e0;
+      --paper-bg: #fbfaf6;
+      --paper-shadow: 0 12px 32px rgba(31, 35, 40, 0.12), 0 2px 6px rgba(31, 35, 40, 0.06);
+      --ink: #1f2328;
+      --ink-muted: #5c636a;
+      --ink-faint: #8b929a;
+      --border-strong: #2b2f36;
+      --grid-line: #d8d5cc;
+      --grid-line-soft: #e6e3da;
+      --today-tint: rgba(186, 148, 72, 0.12);
+      --today-border: rgba(186, 148, 72, 0.45);
+      --accent: #2f5d50;
+      --accent-hover: #23473d;
+      --accent-soft: rgba(47, 93, 80, 0.1);
+      --danger: #a63a3a;
+      --danger-soft: rgba(166, 58, 58, 0.1);
+      --margin-red: rgba(196, 112, 112, 0.35);
+
+      /* Pixel-locked grid dimensions for exact Habit + Sleep alignment */
+      --label-col: 190px;
+      --day-col: 28px;
+      --habit-row-h: 32px;
+      --sleep-row-h: 24px;
+
+      /* Offline System Typography */
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-serif: Georgia, "Times New Roman", Times, serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    @media (max-width: 640px) {
+      :root {
+        --label-col: 145px;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--desk-bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+
+    /* ==========================================================================
+       2. NOTEBOOK SHEET & SPIRAL WIRE-O BINDING
+       ========================================================================== */
+    .desk-wrapper {
+      padding: 20px 14px 48px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .notebook-page {
+      position: relative;
+      width: 100%;
+      max-width: 1120px;
+      background-color: var(--paper-bg);
+      border-radius: 6px;
+      box-shadow: var(--paper-shadow);
+      border: 1px solid #dcd8ce;
+      padding: 34px 28px 32px;
+      overflow: hidden;
+    }
+
+    /* Wire-o spiral rings along the top edge */
+    .spiral-binding {
+      position: absolute;
+      top: 0;
+      left: 16px;
+      right: 16px;
+      height: 22px;
+      background-image:
+        radial-gradient(circle at 14px 13px, #3b3f46 3.5px, transparent 4px),
+        linear-gradient(to bottom, #9da2a8 0%, #d4d7dc 40%, #7d828a 100%);
+      background-size: 28px 22px, 6px 14px;
+      background-repeat: repeat-x;
+      background-position: 0 0, 11px 0;
+      pointer-events: none;
+      opacity: 0.85;
+    }
+
+    @media (max-width: 640px) {
+      .desk-wrapper {
+        padding: 10px 6px 36px;
+      }
+      .notebook-page {
+        padding: 28px 12px 24px;
+      }
+    }
+
+    /* ==========================================================================
+       3. TOP HEADER
+       ========================================================================== */
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 2px solid var(--border-strong);
+      flex-wrap: wrap;
+    }
+
+    .header-left, .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-center {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .month-title {
+      font-family: var(--font-serif);
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+      min-width: 195px;
+      text-align: center;
+    }
+
+    @media (max-width: 640px) {
+      .month-title {
+        font-size: 1.35rem;
+        min-width: 145px;
+      }
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--grid-line);
+      background: transparent;
+      border-radius: 6px;
+      color: var(--ink);
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: rgba(31, 35, 40, 0.06);
+      border-color: var(--ink-muted);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      background: transparent;
+      color: var(--ink);
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: rgba(31, 35, 40, 0.06);
+    }
+
+    .btn-primary {
+      background: var(--ink);
+      color: var(--paper-bg);
+      border-color: var(--ink);
+    }
+
+    .btn-primary:hover {
+      background: #333942;
+      border-color: #333942;
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .btn-accent:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .btn-danger:hover {
+      background: var(--danger-soft);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+    }
+
+    /* ==========================================================================
+       4. QUICK-ENTRY BAR (LOG TODAY'S SLEEP)
+       ========================================================================== */
+    .quick-sleep-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 16px 0 18px;
+      padding: 10px 14px;
+      background: rgba(31, 35, 40, 0.025);
+      border: 1px solid var(--grid-line);
+      border-radius: 6px;
+    }
+
+    .quick-sleep-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .quick-sleep-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    .sleep-select, .sleep-num-input {
+      padding: 6px 8px;
+      border: 1px solid var(--grid-line);
+      border-radius: 5px;
+      background: var(--paper-bg);
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+    }
+
+    .sleep-num-input {
+      width: 66px;
+      text-align: center;
+    }
+
+    .sleep-slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sleep-slider {
+      width: 130px;
+      accent-color: var(--ink);
+      cursor: pointer;
+    }
+
+    .sleep-live-val {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+      min-width: 58px;
+      color: var(--accent);
+    }
+
+    /* ==========================================================================
+       5. UNIFIED MONTHLY GRID (HABIT TRACKER + SLEEP GRAPH)
+       ========================================================================== */
+    .grid-section {
+      margin-bottom: 28px;
+    }
+
+    .grid-scroll-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 4px;
+      background: var(--paper-bg);
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .unified-grid {
+      display: inline-block;
+      min-width: 100%;
+      position: relative;
+    }
+
+    .grid-row {
+      display: flex;
+      align-items: stretch;
+      border-bottom: 1px solid var(--grid-line);
+    }
+
+    .grid-row:last-child {
+      border-bottom: none;
+    }
+
+    /* Sticky Left Label Column */
+    .label-cell {
+      position: sticky;
+      left: 0;
+      z-index: 5;
+      width: var(--label-col);
+      min-width: var(--label-col);
+      max-width: var(--label-col);
+      background: var(--paper-bg);
+      border-right: 1.5px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+    }
+
+    /* Day Columns */
+    .day-cell {
+      width: var(--day-col);
+      min-width: var(--day-col);
+      max-width: var(--day-col);
+      border-right: 1px solid var(--grid-line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      user-select: none;
+    }
+
+    .day-cell:last-child {
+      border-right: none;
+    }
+
+    .day-cell.is-today {
+      background-color: var(--today-tint);
+    }
+
+    /* Header Row */
+    .grid-header-row {
+      background: rgba(31, 35, 40, 0.04);
+      border-bottom: 1.5px solid var(--border-strong);
+      height: 38px;
+    }
+
+    .grid-header-row .label-cell {
+      background: #f4f2ec;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .grid-header-row .day-cell {
+      flex-direction: column;
+      line-height: 1.1;
+      font-family: var(--font-mono);
+    }
+
+    .day-num {
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .day-wk {
+      font-size: 0.6rem;
+      color: var(--ink-faint);
+      font-family: var(--font-sans);
+    }
+
+    .grid-header-row .day-cell.is-today {
+      background-color: rgba(186, 148, 72, 0.22);
+      color: #6b4e16;
+    }
+
+    /* Habit Rows */
+    .habit-row {
+      height: var(--habit-row-h);
+    }
+
+    .habit-label-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      gap: 4px;
+      overflow: hidden;
+    }
+
+    .habit-name {
+      font-size: 0.84rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+    }
+
+    .habit-edit-input {
+      width: 100%;
+      font-size: 0.82rem;
+      padding: 2px 4px;
+      border: 1px solid var(--accent);
+      border-radius: 3px;
+      background: #fff;
+      outline: none;
+    }
+
+    .habit-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      opacity: 0.25;
+      transition: opacity 0.15s;
+      flex-shrink: 0;
+    }
+
+    .habit-row:hover .habit-actions,
+    .habit-row:focus-within .habit-actions {
+      opacity: 1;
+    }
+
+    @media (hover: none) {
+      .habit-actions {
+        opacity: 0.75;
+      }
+    }
+
+    .habit-action-btn {
+      border: none;
+      background: transparent;
+      width: 20px;
+      height: 20px;
+      border-radius: 3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
+    .habit-action-btn:hover {
+      background: rgba(31, 35, 40, 0.08);
+      color: var(--ink);
+    }
+
+    .habit-action-btn.del:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .habit-cell {
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+
+    .habit-cell:hover {
+      background: rgba(31, 35, 40, 0.06);
+    }
+
+    .habit-cell.is-today:hover {
+      background: rgba(186, 148, 72, 0.22);
+    }
+
+    .habit-x-svg {
+      width: 18px;
+      height: 18px;
+      pointer-events: none;
+    }
+
+    /* Add Habit Row */
+    .add-habit-row {
+      height: 36px;
+      background: rgba(31, 35, 40, 0.015);
+      border-bottom: 1.5px solid var(--border-strong);
+    }
+
+    .add-habit-form {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .add-habit-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      border-bottom: 1px dashed var(--grid-line);
+      background: transparent;
+      font-size: 0.8rem;
+      padding: 3px 2px;
+      outline: none;
+    }
+
+    .add-habit-input:focus {
+      border-bottom-color: var(--ink);
+    }
+
+    .add-habit-btn {
+      border: 1px solid var(--grid-line);
+      background: var(--paper-bg);
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .add-habit-btn:hover {
+      background: var(--ink);
+      color: var(--paper-bg);
+      border-color: var(--ink);
+    }
+
+    /* Divider Row between Habit Tracker and Sleep Graph */
+    .sleep-divider-row {
+      height: 28px;
+      background: #f4f2ec;
+      border-bottom: 1.5px solid var(--border-strong);
+    }
+
+    .sleep-divider-row .label-cell {
+      background: #f4f2ec;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    /* Sleep Graph Body */
+    .sleep-graph-container {
+      display: flex;
+      position: relative;
+    }
+
+    .sleep-yaxis {
+      position: sticky;
+      left: 0;
+      z-index: 5;
+      width: var(--label-col);
+      min-width: var(--label-col);
+      max-width: var(--label-col);
+      background: var(--paper-bg);
+      border-right: 1.5px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sleep-y-label {
+      height: var(--sleep-row-h);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+      border-bottom: 1px solid var(--grid-line-soft);
+    }
+
+    .sleep-y-label:last-child {
+      border-bottom: none;
+    }
+
+    .sleep-grid-area {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sleep-row {
+      display: flex;
+      height: var(--sleep-row-h);
+      border-bottom: 1px solid var(--grid-line-soft);
+    }
+
+    .sleep-row:last-child {
+      border-bottom: none;
+    }
+
+    .sleep-cell {
+      width: var(--day-col);
+      min-width: var(--day-col);
+      max-width: var(--day-col);
+      border-right: 1px solid var(--grid-line);
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+
+    .sleep-cell:last-child {
+      border-right: none;
+    }
+
+    .sleep-cell.is-today {
+      background-color: var(--today-tint);
+    }
+
+    .sleep-cell:hover {
+      background: rgba(47, 93, 80, 0.12);
+    }
+
+    /* Exact pixel-aligned SVG Overlay */
+    .sleep-svg-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 3;
+      overflow: visible;
+    }
+
+    .sleep-dot-hit {
+      pointer-events: all;
+      cursor: pointer;
+    }
+
+    /* Floating Tooltip */
+    .sleep-tooltip {
+      position: fixed;
+      z-index: 1000;
+      background: var(--ink);
+      color: var(--paper-bg);
+      padding: 5px 9px;
+      border-radius: 5px;
+      font-size: 0.76rem;
+      font-family: var(--font-mono);
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -120%);
+      transition: opacity 0.12s ease;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    }
+
+    .sleep-tooltip.visible {
+      opacity: 1;
+    }
+
+    /* ==========================================================================
+       6. DAILY MICRO-JOURNAL (RULED NOTEBOOK PAGE)
+       ========================================================================== */
+    .journal-section {
+      margin-top: 12px;
+    }
+
+    .section-heading-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1.5px solid var(--border-strong);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .section-heading {
+      font-family: var(--font-serif);
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .save-status {
+      font-size: 0.76rem;
+      color: var(--accent);
+      font-family: var(--font-mono);
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+
+    .save-status.visible {
+      opacity: 1;
+    }
+
+    .journal-paper {
+      border-top: 1px solid var(--grid-line);
+      background: var(--paper-bg);
+    }
+
+    .journal-line {
+      display: flex;
+      align-items: center;
+      min-height: 32px;
+      border-bottom: 1px solid var(--grid-line);
+      transition: background 0.15s;
+    }
+
+    .journal-line.is-today {
+      background: var(--today-tint);
+    }
+
+    .journal-date-col {
+      width: 68px;
+      min-width: 68px;
+      padding: 4px 8px 4px 4px;
+      border-right: 1.5px solid var(--margin-red);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      user-select: none;
+    }
+
+    .journal-day-num {
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .journal-day-wk {
+      font-size: 0.7rem;
+      color: var(--ink-faint);
+      font-family: var(--font-sans);
+    }
+
+    .journal-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 6px 12px;
+      font-size: 0.9rem;
+      color: var(--ink);
+      outline: none;
+      width: 100%;
+    }
+
+    .journal-input::placeholder {
+      color: #c2beb3;
+      font-style: italic;
+    }
+
+    .journal-input:focus {
+      background: rgba(31, 35, 40, 0.02);
+    }
+
+    /* ==========================================================================
+       6B. YEAR VIEW (2027 GOALS TICK LIST)
+       ========================================================================== */
+    .year-goals-section {
+      margin-top: 20px;
+      margin-bottom: 12px;
+    }
+
+    .year-goals-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding: 10px 14px;
+      background: rgba(31, 35, 40, 0.025);
+      border: 1px solid var(--grid-line);
+      border-radius: 6px;
+    }
+
+    .year-goals-stats {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .countdown-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .countdown-badge {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      background: var(--paper-bg);
+      border: 1px solid var(--grid-line);
+      padding: 4px 10px;
+      border-radius: 5px;
+    }
+
+    .add-goal-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .add-goal-input {
+      flex: 1;
+      padding: 9px 12px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 6px;
+      background: #fff;
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    .add-goal-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .year-goals-list {
+      list-style: none;
+      border-top: 1px solid var(--grid-line);
+      background: var(--paper-bg);
+    }
+
+    .goal-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 44px;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--grid-line);
+      transition: background 0.15s;
+    }
+
+    .goal-item:hover {
+      background: rgba(31, 35, 40, 0.025);
+    }
+
+    .goal-item.completed {
+      background: rgba(47, 93, 80, 0.05);
+    }
+
+    .goal-check-btn {
+      width: 24px;
+      height: 24px;
+      min-width: 24px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 4px;
+      background: var(--paper-bg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .goal-check-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .goal-item.completed .goal-check-btn {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .goal-text {
+      flex: 1;
+      font-size: 0.95rem;
+      word-break: break-word;
+      cursor: pointer;
+    }
+
+    .goal-item.completed .goal-text {
+      text-decoration: line-through;
+      color: var(--ink-faint);
+    }
+
+    .goal-empty {
+      padding: 26px 14px;
+      text-align: center;
+      color: var(--ink-muted);
+      font-style: italic;
+      border-bottom: 1px solid var(--grid-line);
+    }
+
+    /* Notebook Footer Quote */
+    .notebook-footer {
+      margin-top: 28px;
+      padding-top: 14px;
+      border-top: 1px solid var(--grid-line);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--ink-muted);
+      font-size: 0.82rem;
+    }
+
+    .notebook-quote {
+      font-family: var(--font-serif);
+      font-style: italic;
+    }
+
+    /* ==========================================================================
+       7. COLLAPSIBLE SIDEBAR DRAWER
+       ========================================================================== */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 22, 26, 0.38);
+      z-index: 900;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .sidebar-drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 280px;
+      max-width: 85vw;
+      background: var(--paper-bg);
+      border-right: 1px solid var(--grid-line);
+      box-shadow: 6px 0 24px rgba(0, 0, 0, 0.14);
+      z-index: 950;
+      transform: translateX(-100%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      padding: 18px 16px;
+    }
+
+    .sidebar-drawer.open {
+      transform: translateX(0);
+    }
+
+    .sidebar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1.5px solid var(--border-strong);
+      margin-bottom: 14px;
+    }
+
+    .sidebar-brand {
+      font-family: var(--font-serif);
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .year-selector {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(31, 35, 40, 0.04);
+      border: 1px solid var(--grid-line);
+      border-radius: 6px;
+      padding: 4px 6px;
+      margin-bottom: 12px;
+    }
+
+    .year-label {
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .month-list {
+      list-style: none;
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .month-item-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      font-size: 0.9rem;
+      text-align: left;
+      transition: background 0.15s;
+    }
+
+    .month-item-btn:hover {
+      background: rgba(31, 35, 40, 0.05);
+    }
+
+    .month-item-btn.active {
+      background: var(--ink);
+      color: var(--paper-bg);
+      font-weight: 600;
+    }
+
+    .sidebar-year-option-wrap {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--grid-line);
+    }
+
+    .year-pill-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      opacity: 0.75;
+    }
+
+    .data-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+    }
+
+    .month-item-btn.active .data-dot {
+      background: #9be0c8;
+    }
+
+    .sidebar-footer {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--grid-line);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       8. HARDCODE / EXPORT / IMPORT MODAL
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 22, 26, 0.45);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--paper-bg);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 8px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      padding: 20px 22px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1.5px solid var(--border-strong);
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-family: var(--font-serif);
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .modal-section {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--grid-line);
+    }
+
+    .modal-section:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .modal-section h3 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .modal-section p {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+    }
+
+    .modal-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .import-textarea {
+      width: 100%;
+      height: 110px;
+      padding: 8px 10px;
+      border: 1px solid var(--grid-line);
+      border-radius: 6px;
+      background: #fff;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      resize: vertical;
+      margin-bottom: 8px;
+    }
+
+    .import-error {
+      color: var(--danger);
+      font-size: 0.8rem;
+      margin-bottom: 8px;
+      display: none;
+    }
+
+    /* ==========================================================================
+       9. NEW YEAR 2027 FIRECRACKERS BOOM OVERLAY
+       ========================================================================== */
+    .fireworks-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: radial-gradient(circle at center, rgba(16, 18, 32, 0.78), rgba(8, 10, 18, 0.92));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .fireworks-overlay.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .fireworks-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .boom-banner {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      color: #fff;
+      padding: 24px 32px;
+      pointer-events: none;
+      animation: boomPop 0.7s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+    }
+
+    .boom-kicker {
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: #ffd166;
+      text-shadow: 0 0 18px rgba(255, 209, 102, 0.85);
+      margin-bottom: 8px;
+    }
+
+    .boom-title {
+      font-family: var(--font-serif);
+      font-size: clamp(2.2rem, 7vw, 4.4rem);
+      font-weight: 700;
+      line-height: 1.05;
+      color: #fffdf5;
+      text-shadow: 0 0 28px rgba(255, 138, 76, 0.85), 0 4px 18px rgba(0, 0, 0, 0.55);
+      margin-bottom: 10px;
+    }
+
+    .boom-sub {
+      font-size: 1rem;
+      color: #e8ecf2;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+    }
+
+    .fireworks-close-btn {
+      position: fixed;
+      top: 20px;
+      right: 22px;
+      z-index: 3;
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      background: rgba(15, 18, 28, 0.65);
+      color: #fff;
+      font-size: 0.84rem;
+      font-weight: 600;
+      backdrop-filter: blur(4px);
+    }
+
+    .fireworks-close-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    @keyframes boomPop {
+      0% {
+        opacity: 0;
+        transform: scale(0.45);
+      }
+      70% {
+        opacity: 1;
+        transform: scale(1.08);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 2200;
+      background: var(--ink);
+      color: var(--paper-bg);
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <!-- Collapsible Sidebar Backdrop & Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop" aria-hidden="true"></div>
+  <aside id="sidebarDrawer" class="sidebar-drawer" aria-label="Month Navigation">
+    <div class="sidebar-top">
+      <span class="sidebar-brand">Index &amp; Archive</span>
+      <button id="closeSidebarBtn" class="icon-btn" aria-label="Close navigation">&times;</button>
+    </div>
+
+    <div class="year-selector">
+      <button id="prevYearBtn" class="icon-btn" aria-label="Previous year">&lsaquo;</button>
+      <span id="sidebarYearLabel" class="year-label">2026</span>
+      <button id="nextYearBtn" class="icon-btn" aria-label="Next year">&rsaquo;</button>
+    </div>
+
+    <ul id="sidebarMonthList" class="month-list"></ul>
+
+    <div class="sidebar-footer">
+      <button id="jumpTodayBtn" class="btn">Jump to Today</button>
+      <button id="sidebarExportBtn" class="btn btn-primary">Hardcode / Export Data</button>
+    </div>
+  </aside>
+
+  <!-- Main Notebook Page -->
+  <div class="desk-wrapper">
+    <main class="notebook-page">
+      <div class="spiral-binding" aria-hidden="true"></div>
+
+      <!-- Top Header -->
+      <header class="page-header">
+        <div class="header-left">
+          <button id="openSidebarBtn" class="icon-btn" aria-label="Open month navigation" title="Browse months & years">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="header-center">
+          <button id="prevMonthBtn" class="icon-btn" aria-label="Previous month" title="Previous month">&lsaquo;</button>
+          <h1 id="activeMonthTitle" class="month-title">Loading...</h1>
+          <button id="nextMonthBtn" class="icon-btn" aria-label="Next month" title="Next month">&rsaquo;</button>
+        </div>
+
+        <div class="header-right">
+          <button id="openExportModalBtn" class="btn btn-primary">Hardcode / Export Data</button>
+        </div>
+      </header>
+
+      <!-- Top Quick-Entry Bar (Log Today's Sleep) -->
+      <section id="quickSleepBar" class="quick-sleep-bar" aria-label="Log Today's Sleep">
+        <div class="quick-sleep-title">
+          <span>Log Sleep</span>
+        </div>
+        <div class="quick-sleep-controls">
+          <label for="sleepDaySelect" class="sr-only">Select Day</label>
+          <select id="sleepDaySelect" class="sleep-select"></select>
+
+          <div class="sleep-slider-wrap">
+            <label for="sleepRangeInput" class="sr-only">Hours Slept Slider</label>
+            <input id="sleepRangeInput" class="sleep-slider" type="range" min="0" max="12" step="0.5" value="7.5" />
+            <label for="sleepNumInput" class="sr-only">Hours Slept Number</label>
+            <input id="sleepNumInput" class="sleep-num-input" type="number" min="0" max="12" step="0.5" value="7.5" />
+            <span id="sleepLiveVal" class="sleep-live-val">7.5 hrs</span>
+          </div>
+
+          <button id="saveSleepBtn" class="btn btn-accent btn-sm">Save</button>
+          <button id="clearSleepBtn" class="btn btn-sm" title="Clear sleep entry for selected day">Clear</button>
+        </div>
+      </section>
+
+      <!-- Unified Monthly Grid (Habit Tracker + Sleep Graph) -->
+      <section id="gridSection" class="grid-section" aria-label="Monthly Habit Tracker and Sleep Graph">
+        <div class="grid-scroll-wrap">
+          <div id="unifiedGrid" class="unified-grid"></div>
+        </div>
+      </section>
+
+      <!-- Daily Micro-Journal -->
+      <section id="journalSection" class="journal-section" aria-label="Daily Micro-Journal">
+        <div class="section-heading-row">
+          <h2 class="section-heading">Daily Micro-Journal</h2>
+          <span id="journalSaveStatus" class="save-status">Saved</span>
+        </div>
+        <div id="journalList" class="journal-paper"></div>
+      </section>
+
+      <!-- Year View: 2027 Goals Tick List -->
+      <section id="yearGoalsSection" class="year-goals-section is-hidden" aria-label="2027 Goals">
+        <div class="section-heading-row">
+          <h2 class="section-heading">2027 Goals Checklist</h2>
+          <span id="yearGoalsProgress" class="year-goals-stats">0 / 0 completed</span>
+        </div>
+
+        <div class="year-goals-meta">
+          <span id="newYearCountdown" class="countdown-badge">Countdown to 1/1/2027 12:00 AM...</span>
+          <div class="countdown-wrap">
+            <button id="previewBoomBtn" type="button" class="btn btn-sm">Preview Firecrackers</button>
+          </div>
+        </div>
+
+        <form id="addGoalForm" class="add-goal-form">
+          <label for="newGoalInput" class="sr-only">New 2027 Goal</label>
+          <input id="newGoalInput" class="add-goal-input" type="text" placeholder="Write a 2027 goal..." autocomplete="off" />
+          <button type="submit" class="btn btn-accent">Add</button>
+        </form>
+
+        <ul id="yearGoalsList" class="year-goals-list"></ul>
+      </section>
+
+      <!-- Notebook Footer -->
+      <footer class="notebook-footer">
+        <span class="notebook-quote">&ldquo;With the new day comes new strength and new thoughts.&rdquo; &mdash; Eleanor Roosevelt</span>
+        <span>Auto-saved locally &bull; Offline ready</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Floating Sleep Tooltip -->
+  <div id="sleepTooltip" class="sleep-tooltip" role="tooltip"></div>
+
+  <!-- Hardcode / Export / Import Modal -->
+  <div id="exportModalBackdrop" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+      <div class="modal-header">
+        <h2 id="exportModalTitle" class="modal-title">Hardcode &amp; Backup Data</h2>
+        <button id="closeExportModalBtn" class="icon-btn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="modal-section">
+        <h3>1. Download Updated HTML (Recommended)</h3>
+        <p>Generates a brand-new, self-contained <code>index.html</code> file with all your current habits, sleep logs, journal entries, and 2027 goals permanently hardcoded into the source code.</p>
+        <div class="modal-actions-row">
+          <button id="downloadHtmlBtn" class="btn btn-accent">Download Updated index.html</button>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <h3>2. Copy Hardcoded JSON Block</h3>
+        <p>Copies the formatted <code>const HARDCODED_DATA = { ... };</code> snippet to your clipboard so you can paste it manually into your file.</p>
+        <div class="modal-actions-row">
+          <button id="copyJsonBlockBtn" class="btn">Copy HARDCODED_DATA Block</button>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <h3>3. Import JSON Backup</h3>
+        <p>Paste a raw JSON object or a <code>const HARDCODED_DATA = ...;</code> block below, or upload a <code>.json</code> file.</p>
+        <div id="importErrorMsg" class="import-error"></div>
+        <textarea id="importTextarea" class="import-textarea" placeholder='Paste JSON here, e.g. { "2026-12": { ... } }'></textarea>
+        <div class="modal-actions-row">
+          <button id="importJsonBtn" class="btn btn-primary btn-sm">Import Pasted Data</button>
+          <label class="btn btn-sm" style="cursor:pointer;">
+            Upload .json File
+            <input id="importFileInput" type="file" accept=".json,application/json,text/plain" style="display:none;" />
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <h3>4. Reset to Hardcoded Data</h3>
+        <p>Clears your browser's local storage and restores the data hardcoded inside this HTML file.</p>
+        <div class="modal-actions-row">
+          <button id="resetDataBtn" class="btn btn-danger btn-sm">Reset to Hardcoded Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Year 2027 Firecrackers Boom Overlay -->
+  <div id="fireworksOverlay" class="fireworks-overlay" aria-hidden="true">
+    <canvas id="fireworksCanvas" class="fireworks-canvas"></canvas>
+    <div id="boomBanner" class="boom-banner">
+      <div class="boom-kicker">BOOM! &bull; 12:00 AM</div>
+      <div class="boom-title">Happy New Year 2027!</div>
+      <div class="boom-sub">Time to crush your 2027 goals.</div>
+    </div>
+    <button id="closeFireworksBtn" type="button" class="fireworks-close-btn">Close &times;</button>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* HARDCODED_DATA_START */
+    const HARDCODED_DATA = {
+      yearGoals2027: [
+        { id: 'g_sample_1', text: 'Read 24 books', completed: false },
+        { id: 'g_sample_2', text: 'Run a 10K', completed: false },
+        { id: 'g_sample_3', text: 'Build a consistent sleep schedule', completed: true }
+      ]
+    };
+    /* HARDCODED_DATA_END */
+
+    (function () {
+      'use strict';
+
+      /* ========================================================================
+         CONSTANTS & STATE
+         ======================================================================== */
+      const STORAGE_KEY = 'bullet_journal_tracker_sim_v1';
+      const BOOM_PLAYED_KEY = 'bullet_journal_2027_boom_played';
+      const TARGET_2027_MS = new Date(2027, 0, 1, 0, 0, 0, 0).getTime();
+
+      const DAY_COL = 28;      // Must match CSS --day-col
+      const SLEEP_ROW_H = 24;  // Must match CSS --sleep-row-h
+      const MONTH_NAMES = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
+      ];
+      const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const WEEKDAY_INITIAL = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+      const DEFAULT_HABITS = [
+        { id: 'h1', name: 'Morning Walk' },
+        { id: 'h2', name: 'Read 20 Mins' },
+        { id: 'h3', name: 'Drink 2L Water' },
+        { id: 'h4', name: 'No Screens Before Bed' }
+      ];
+      const SAMPLE_2027_GOALS = [
+        { id: 'g_sample_1', text: 'Read 24 books', completed: false },
+        { id: 'g_sample_2', text: 'Run a 10K', completed: false },
+        { id: 'g_sample_3', text: 'Build a consistent sleep schedule', completed: true }
+      ];
+
+      const today = new Date();
+      let activeYear = today.getFullYear();
+      let activeMonth = today.getMonth(); // 0-indexed (0 = Jan, 11 = Dec)
+      let sidebarYear = activeYear;
+      let activeView = 'year'; // Start on Year (2027 Goals) view for immediate preview
+      let appData = {};
+      let resetConfirmPending = false;
+      let saveStatusTimer = null;
+      let toastTimer = null;
+
+      /* ========================================================================
+         DOM REFERENCES
+         ======================================================================== */
+      const el = {
+        drawerBackdrop: document.getElementById('drawerBackdrop'),
+        sidebarDrawer: document.getElementById('sidebarDrawer'),
+        openSidebarBtn: document.getElementById('openSidebarBtn'),
+        closeSidebarBtn: document.getElementById('closeSidebarBtn'),
+        prevYearBtn: document.getElementById('prevYearBtn'),
+        nextYearBtn: document.getElementById('nextYearBtn'),
+        sidebarYearLabel: document.getElementById('sidebarYearLabel'),
+        sidebarMonthList: document.getElementById('sidebarMonthList'),
+        jumpTodayBtn: document.getElementById('jumpTodayBtn'),
+        sidebarExportBtn: document.getElementById('sidebarExportBtn'),
+
+        prevMonthBtn: document.getElementById('prevMonthBtn'),
+        nextMonthBtn: document.getElementById('nextMonthBtn'),
+        activeMonthTitle: document.getElementById('activeMonthTitle'),
+        openExportModalBtn: document.getElementById('openExportModalBtn'),
+
+        quickSleepBar: document.getElementById('quickSleepBar'),
+        gridSection: document.getElementById('gridSection'),
+        journalSection: document.getElementById('journalSection'),
+
+        sleepDaySelect: document.getElementById('sleepDaySelect'),
+        sleepRangeInput: document.getElementById('sleepRangeInput'),
+        sleepNumInput: document.getElementById('sleepNumInput'),
+        sleepLiveVal: document.getElementById('sleepLiveVal'),
+        saveSleepBtn: document.getElementById('saveSleepBtn'),
+        clearSleepBtn: document.getElementById('clearSleepBtn'),
+
+        unifiedGrid: document.getElementById('unifiedGrid'),
+        journalList: document.getElementById('journalList'),
+        journalSaveStatus: document.getElementById('journalSaveStatus'),
+        sleepTooltip: document.getElementById('sleepTooltip'),
+
+        yearGoalsSection: document.getElementById('yearGoalsSection'),
+        yearGoalsProgress: document.getElementById('yearGoalsProgress'),
+        newYearCountdown: document.getElementById('newYearCountdown'),
+        previewBoomBtn: document.getElementById('previewBoomBtn'),
+        addGoalForm: document.getElementById('addGoalForm'),
+        newGoalInput: document.getElementById('newGoalInput'),
+        yearGoalsList: document.getElementById('yearGoalsList'),
+
+        exportModalBackdrop: document.getElementById('exportModalBackdrop'),
+        closeExportModalBtn: document.getElementById('closeExportModalBtn'),
+        downloadHtmlBtn: document.getElementById('downloadHtmlBtn'),
+        copyJsonBlockBtn: document.getElementById('copyJsonBlockBtn'),
+        importTextarea: document.getElementById('importTextarea'),
+        importErrorMsg: document.getElementById('importErrorMsg'),
+        importJsonBtn: document.getElementById('importJsonBtn'),
+        importFileInput: document.getElementById('importFileInput'),
+        resetDataBtn: document.getElementById('resetDataBtn'),
+
+        fireworksOverlay: document.getElementById('fireworksOverlay'),
+        fireworksCanvas: document.getElementById('fireworksCanvas'),
+        boomBanner: document.getElementById('boomBanner'),
+        closeFireworksBtn: document.getElementById('closeFireworksBtn'),
+
+        toast: document.getElementById('toast')
+      };
+
+      /* ========================================================================
+         DATA HELPERS & PERSISTENCE
+         ======================================================================== */
+      function deepClone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function getMonthKey(year, monthIndex) {
+        const m = String(monthIndex + 1).padStart(2, '0');
+        return `${year}-${m}`;
+      }
+
+      function getDaysInMonth(year, monthIndex) {
+        return new Date(year, monthIndex + 1, 0).getDate();
+      }
+
+      function isToday(year, monthIndex, day) {
+        return (
+          year === today.getFullYear() &&
+          monthIndex === today.getMonth() &&
+          day === today.getDate()
+        );
+      }
+
+      function loadData() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              appData = parsed;
+              return;
+            }
+          }
+        } catch (err) {
+          console.warn('Could not read localStorage, falling back to HARDCODED_DATA.', err);
+        }
+        appData = deepClone(HARDCODED_DATA || {});
+        if (!Array.isArray(appData.yearGoals2027)) {
+          appData.yearGoals2027 = deepClone(SAMPLE_2027_GOALS);
+        }
+      }
+
+      function saveData() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+        } catch (err) {
+          console.warn('Could not save to localStorage.', err);
+        }
+      }
+
+      /**
+       * Ensures the active month has a valid data structure.
+       * Carries over habits from the most recent populated month, or uses DEFAULT_HABITS.
+       */
+      function ensureMonthData(year, monthIndex) {
+        const key = getMonthKey(year, monthIndex);
+        if (!appData[key]) {
+          const existingKeys = Object.keys(appData)
+            .filter(k => /^\d{4}-\d{2}$/.test(k) && appData[k] && Array.isArray(appData[k].habits) && appData[k].habits.length > 0)
+            .sort();
+          let carryHabits = deepClone(DEFAULT_HABITS);
+          if (existingKeys.length > 0) {
+            const latestKey = existingKeys[existingKeys.length - 1];
+            carryHabits = deepClone(appData[latestKey].habits);
+          }
+          appData[key] = {
+            habits: carryHabits,
+            habitLogs: {},
+            sleepLogs: {},
+            dailyNotes: {}
+          };
+          saveData();
+        } else {
+          const m = appData[key];
+          if (!Array.isArray(m.habits)) m.habits = deepClone(DEFAULT_HABITS);
+          if (!m.habitLogs || typeof m.habitLogs !== 'object') m.habitLogs = {};
+          if (!m.sleepLogs || typeof m.sleepLogs !== 'object') m.sleepLogs = {};
+          if (!m.dailyNotes || typeof m.dailyNotes !== 'object') m.dailyNotes = {};
+        }
+        return appData[key];
+      }
+
+      /**
+       * Ensures the 2027 Goals list exists in appData.
+       */
+      function ensureYearGoals() {
+        if (!Array.isArray(appData.yearGoals2027)) {
+          appData.yearGoals2027 = [];
+        }
+        return appData.yearGoals2027;
+      }
+
+      /**
+       * Checks if a given YYYY-MM key has any user-logged data (habits checked, sleep, or notes).
+       */
+      function monthHasLoggedData(key) {
+        const m = appData[key];
+        if (!m) return false;
+        const hasHabitCheck = m.habitLogs && Object.values(m.habitLogs).some(arr => Array.isArray(arr) && arr.length > 0);
+        const hasSleep = m.sleepLogs && Object.keys(m.sleepLogs).length > 0;
+        const hasNotes = m.dailyNotes && Object.values(m.dailyNotes).some(txt => typeof txt === 'string' && txt.trim().length > 0);
+        return Boolean(hasHabitCheck || hasSleep || hasNotes);
+      }
+
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.toast.classList.remove('visible');
+        }, 2600);
+      }
+
+      function flashJournalSaved() {
+        el.journalSaveStatus.classList.add('visible');
+        clearTimeout(saveStatusTimer);
+        saveStatusTimer = setTimeout(() => {
+          el.journalSaveStatus.classList.remove('visible');
+        }, 1200);
+      }
+
+      /* ========================================================================
+         RENDERING: HEADER & SIDEBAR
+         ======================================================================== */
+      function renderHeader() {
+        if (activeView === 'year') {
+          el.activeMonthTitle.textContent = '2027 Goals';
+        } else {
+          el.activeMonthTitle.textContent = `${MONTH_NAMES[activeMonth]} ${activeYear}`;
+        }
+      }
+
+      function renderSidebar() {
+        el.sidebarYearLabel.textContent = String(sidebarYear);
+        el.sidebarMonthList.innerHTML = '';
+
+        MONTH_NAMES.forEach((name, idx) => {
+          const li = document.createElement('li');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'month-item-btn';
+          if (activeView === 'month' && sidebarYear === activeYear && idx === activeMonth) {
+            btn.classList.add('active');
+          }
+
+          const labelSpan = document.createElement('span');
+          labelSpan.textContent = name;
+          btn.appendChild(labelSpan);
+
+          const key = getMonthKey(sidebarYear, idx);
+          if (monthHasLoggedData(key)) {
+            const dot = document.createElement('span');
+            dot.className = 'data-dot';
+            dot.title = 'Contains logged data';
+            btn.appendChild(dot);
+          }
+
+          btn.addEventListener('click', () => {
+            activeView = 'month';
+            activeYear = sidebarYear;
+            activeMonth = idx;
+            renderAll();
+            closeSidebar();
+          });
+
+          li.appendChild(btn);
+          el.sidebarMonthList.appendChild(li);
+        });
+
+        // "Year" option alongside the months for 2027 Goals
+        const yearLi = document.createElement('li');
+        yearLi.className = 'sidebar-year-option-wrap';
+
+        const yearBtn = document.createElement('button');
+        yearBtn.type = 'button';
+        yearBtn.className = 'month-item-btn';
+        if (activeView === 'year') {
+          yearBtn.classList.add('active');
+        }
+
+        const yearLabelSpan = document.createElement('span');
+        yearLabelSpan.textContent = 'Year';
+        yearBtn.appendChild(yearLabelSpan);
+
+        const rightWrap = document.createElement('span');
+        rightWrap.style.display = 'inline-flex';
+        rightWrap.style.alignItems = 'center';
+        rightWrap.style.gap = '6px';
+
+        const tagSpan = document.createElement('span');
+        tagSpan.className = 'year-pill-tag';
+        tagSpan.textContent = '2027 Goals';
+        rightWrap.appendChild(tagSpan);
+
+        const goals = ensureYearGoals();
+        if (goals.length > 0) {
+          const dot = document.createElement('span');
+          dot.className = 'data-dot';
+          dot.title = `${goals.length} goal(s) saved`;
+          rightWrap.appendChild(dot);
+        }
+
+        yearBtn.appendChild(rightWrap);
+
+        yearBtn.addEventListener('click', () => {
+          activeView = 'year';
+          renderAll();
+          closeSidebar();
+        });
+
+        yearLi.appendChild(yearBtn);
+        el.sidebarMonthList.appendChild(yearLi);
+      }
+
+      /* ========================================================================
+         RENDERING: QUICK SLEEP ENTRY BAR
+         ======================================================================== */
+      function renderQuickSleepBar(preserveDay) {
+        const daysCount = getDaysInMonth(activeYear, activeMonth);
+        const monthData = ensureMonthData(activeYear, activeMonth);
+
+        let selectedDay = preserveDay;
+        if (!selectedDay || selectedDay < 1 || selectedDay > daysCount) {
+          if (activeYear === today.getFullYear() && activeMonth === today.getMonth()) {
+            selectedDay = today.getDate();
+          } else {
+            selectedDay = 1;
+          }
+        }
+
+        el.sleepDaySelect.innerHTML = '';
+        for (let d = 1; d <= daysCount; d++) {
+          const wk = WEEKDAY_SHORT[new Date(activeYear, activeMonth, d).getDay()];
+          const opt = document.createElement('option');
+          opt.value = String(d);
+          opt.textContent = `Day ${d} (${wk})`;
+          if (d === selectedDay) opt.selected = true;
+          el.sleepDaySelect.appendChild(opt);
+        }
+
+        syncSleepInputsToDay(selectedDay, monthData);
+      }
+
+      function syncSleepInputsToDay(day, monthData) {
+        const data = monthData || ensureMonthData(activeYear, activeMonth);
+        const existing = data.sleepLogs[String(day)];
+        const val = typeof existing === 'number' ? existing : 7.5;
+        el.sleepRangeInput.value = String(val);
+        el.sleepNumInput.value = String(val);
+        el.sleepLiveVal.textContent = `${val} hrs`;
+      }
+
+      /* ========================================================================
+         RENDERING: UNIFIED MONTHLY GRID (HABITS + SLEEP GRAPH)
+         ======================================================================== */
+      function createHandDrawnX() {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('class', 'habit-x-svg');
+        svg.innerHTML = `
+          <path d="M5.5 5.8 C9.2 10.1, 14.4 14.6, 18.6 18.4" stroke="#1f2328" stroke-width="2.1" stroke-linecap="round" fill="none" />
+          <path d="M18.4 5.6 C14.5 9.9, 9.5 14.5, 5.4 18.5" stroke="#1f2328" stroke-width="2.1" stroke-linecap="round" fill="none" />
+        `;
+        return svg;
+      }
+
+      function createCheckSvg() {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', '15');
+        svg.setAttribute('height', '15');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '3');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.innerHTML = '<polyline points="20 6 9 17 4 12"></polyline>';
+        return svg;
+      }
+
+      function renderUnifiedGrid() {
+        const daysCount = getDaysInMonth(activeYear, activeMonth);
+        const monthData = ensureMonthData(activeYear, activeMonth);
+        el.unifiedGrid.innerHTML = '';
+
+        // 1. Header Row (HABITS / PROTOCOLS + Days 1..N)
+        const headerRow = document.createElement('div');
+        headerRow.className = 'grid-row grid-header-row';
+
+        const headerLabel = document.createElement('div');
+        headerLabel.className = 'label-cell';
+        headerLabel.textContent = 'Habits / Protocols';
+        headerRow.appendChild(headerLabel);
+
+        for (let d = 1; d <= daysCount; d++) {
+          const cell = document.createElement('div');
+          cell.className = 'day-cell';
+          if (isToday(activeYear, activeMonth, d)) cell.classList.add('is-today');
+
+          const wk = WEEKDAY_INITIAL[new Date(activeYear, activeMonth, d).getDay()];
+          cell.innerHTML = `<span class="day-num">${d}</span><span class="day-wk">${wk}</span>`;
+          headerRow.appendChild(cell);
+        }
+        el.unifiedGrid.appendChild(headerRow);
+
+        // 2. Habit Rows
+        monthData.habits.forEach((habit) => {
+          const row = document.createElement('div');
+          row.className = 'grid-row habit-row';
+
+          // Left Sticky Habit Label
+          const labelCell = document.createElement('div');
+          labelCell.className = 'label-cell';
+
+          const inner = document.createElement('div');
+          inner.className = 'habit-label-inner';
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'habit-name';
+          nameSpan.textContent = habit.name;
+          nameSpan.title = habit.name;
+
+          const actions = document.createElement('div');
+          actions.className = 'habit-actions';
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'habit-action-btn';
+          editBtn.title = 'Rename habit';
+          editBtn.setAttribute('aria-label', `Rename ${habit.name}`);
+          editBtn.innerHTML = '&#9998;';
+          editBtn.addEventListener('click', () => {
+            startInlineHabitEdit(inner, habit);
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'habit-action-btn del';
+          delBtn.title = 'Delete habit';
+          delBtn.setAttribute('aria-label', `Delete ${habit.name}`);
+          delBtn.innerHTML = '&times;';
+          delBtn.addEventListener('click', () => {
+            monthData.habits = monthData.habits.filter(h => h.id !== habit.id);
+            delete monthData.habitLogs[habit.id];
+            saveData();
+            renderUnifiedGrid();
+            renderSidebar();
+          });
+
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+          inner.appendChild(nameSpan);
+          inner.appendChild(actions);
+          labelCell.appendChild(inner);
+          row.appendChild(labelCell);
+
+          // Day Cells 1..N
+          const completedDays = Array.isArray(monthData.habitLogs[habit.id])
+            ? monthData.habitLogs[habit.id]
+            : [];
+
+          for (let d = 1; d <= daysCount; d++) {
+            const cell = document.createElement('div');
+            cell.className = 'day-cell habit-cell';
+            if (isToday(activeYear, activeMonth, d)) cell.classList.add('is-today');
+
+            const isChecked = completedDays.includes(d);
+            cell.setAttribute('role', 'checkbox');
+            cell.setAttribute('aria-checked', String(isChecked));
+            cell.setAttribute('aria-label', `${habit.name}, Day ${d}`);
+
+            if (isChecked) {
+              cell.appendChild(createHandDrawnX());
+            }
+
+            cell.addEventListener('click', () => {
+              const list = Array.isArray(monthData.habitLogs[habit.id])
+                ? monthData.habitLogs[habit.id]
+                : (monthData.habitLogs[habit.id] = []);
+              const idx = list.indexOf(d);
+              if (idx >= 0) {
+                list.splice(idx, 1);
+                cell.innerHTML = '';
+                cell.setAttribute('aria-checked', 'false');
+              } else {
+                list.push(d);
+                list.sort((a, b) => a - b);
+                cell.innerHTML = '';
+                cell.appendChild(createHandDrawnX());
+                cell.setAttribute('aria-checked', 'true');
+              }
+              saveData();
+              renderSidebar();
+            });
+
+            row.appendChild(cell);
+          }
+
+          el.unifiedGrid.appendChild(row);
+        });
+
+        // 3. Add Habit Row
+        const addRow = document.createElement('div');
+        addRow.className = 'grid-row add-habit-row';
+
+        const addLabelCell = document.createElement('div');
+        addLabelCell.className = 'label-cell';
+
+        const addForm = document.createElement('form');
+        addForm.className = 'add-habit-form';
+        addForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const val = addInput.value.trim();
+          if (!val) return;
+          const newId = 'h_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+          monthData.habits.push({ id: newId, name: val });
+          saveData();
+          renderUnifiedGrid();
+          showToast(`Added "${val}"`);
+        });
+
+        const addInput = document.createElement('input');
+        addInput.type = 'text';
+        addInput.className = 'add-habit-input';
+        addInput.placeholder = '+ Add habit...';
+        addInput.setAttribute('aria-label', 'New habit name');
+
+        const addBtn = document.createElement('button');
+        addBtn.type = 'submit';
+        addBtn.className = 'add-habit-btn';
+        addBtn.textContent = 'Add';
+
+        addForm.appendChild(addInput);
+        addForm.appendChild(addBtn);
+        addLabelCell.appendChild(addForm);
+        addRow.appendChild(addLabelCell);
+
+        for (let d = 1; d <= daysCount; d++) {
+          const emptyCell = document.createElement('div');
+          emptyCell.className = 'day-cell';
+          if (isToday(activeYear, activeMonth, d)) emptyCell.classList.add('is-today');
+          addRow.appendChild(emptyCell);
+        }
+        el.unifiedGrid.appendChild(addRow);
+
+        // 4. Divider Header Row for Sleep Graph
+        const sleepDivRow = document.createElement('div');
+        sleepDivRow.className = 'grid-row sleep-divider-row';
+
+        const sleepDivLabel = document.createElement('div');
+        sleepDivLabel.className = 'label-cell';
+        sleepDivLabel.textContent = 'Sleep Graph (Hours)';
+        sleepDivRow.appendChild(sleepDivLabel);
+
+        for (let d = 1; d <= daysCount; d++) {
+          const cell = document.createElement('div');
+          cell.className = 'day-cell';
+          if (isToday(activeYear, activeMonth, d)) cell.classList.add('is-today');
+          sleepDivRow.appendChild(cell);
+        }
+        el.unifiedGrid.appendChild(sleepDivRow);
+
+        // 5. Sleep Graph Body (Y-axis 12..1 + Grid Cells + Pixel-Aligned SVG)
+        const sleepContainer = document.createElement('div');
+        sleepContainer.className = 'sleep-graph-container';
+
+        // Sticky Left Y-Axis
+        const yAxis = document.createElement('div');
+        yAxis.className = 'sleep-yaxis';
+        for (let h = 12; h >= 1; h--) {
+          const yLabel = document.createElement('div');
+          yLabel.className = 'sleep-y-label';
+          yLabel.textContent = String(h);
+          yAxis.appendChild(yLabel);
+        }
+        sleepContainer.appendChild(yAxis);
+
+        // Grid Cells + SVG Overlay
+        const gridArea = document.createElement('div');
+        gridArea.className = 'sleep-grid-area';
+        const svgWidth = daysCount * DAY_COL;
+        const svgHeight = 12 * SLEEP_ROW_H;
+
+        for (let h = 12; h >= 1; h--) {
+          const sRow = document.createElement('div');
+          sRow.className = 'sleep-row';
+
+          for (let d = 1; d <= daysCount; d++) {
+            const sCell = document.createElement('div');
+            sCell.className = 'sleep-cell';
+            if (isToday(activeYear, activeMonth, d)) sCell.classList.add('is-today');
+
+            sCell.addEventListener('click', () => {
+              const currentVal = monthData.sleepLogs[String(d)];
+              if (currentVal === h) {
+                delete monthData.sleepLogs[String(d)];
+              } else {
+                monthData.sleepLogs[String(d)] = h;
+              }
+              saveData();
+              renderQuickSleepBar(d);
+              renderSleepSvg(svgEl, daysCount, monthData);
+              renderSidebar();
+            });
+
+            sCell.addEventListener('mouseenter', (e) => {
+              const logged = monthData.sleepLogs[String(d)];
+              const dateStr = `${MONTH_NAMES[activeMonth].slice(0, 3)} ${d}, ${activeYear}`;
+              const text = typeof logged === 'number'
+                ? `${dateStr}: ${logged} hrs (click to set ${h}h)`
+                : `${dateStr}: Click to log ${h} hrs`;
+              showSleepTooltip(e.clientX, e.clientY, text);
+            });
+
+            sCell.addEventListener('mousemove', (e) => {
+              moveSleepTooltip(e.clientX, e.clientY);
+            });
+
+            sCell.addEventListener('mouseleave', hideSleepTooltip);
+
+            sRow.appendChild(sCell);
+          }
+          gridArea.appendChild(sRow);
+        }
+
+        // SVG Overlay
+        const svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svgEl.setAttribute('class', 'sleep-svg-overlay');
+        svgEl.setAttribute('width', String(svgWidth));
+        svgEl.setAttribute('height', String(svgHeight));
+        svgEl.setAttribute('viewBox', `0 0 ${svgWidth} ${svgHeight}`);
+        renderSleepSvg(svgEl, daysCount, monthData);
+
+        gridArea.appendChild(svgEl);
+        sleepContainer.appendChild(gridArea);
+        el.unifiedGrid.appendChild(sleepContainer);
+      }
+
+      function startInlineHabitEdit(container, habit) {
+        container.innerHTML = '';
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'habit-edit-input';
+        input.value = habit.name;
+
+        const commit = () => {
+          const val = input.value.trim();
+          if (val) {
+            habit.name = val;
+            saveData();
+          }
+          renderUnifiedGrid();
+        };
+
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commit();
+          } else if (e.key === 'Escape') {
+            renderUnifiedGrid();
+          }
+        });
+        input.addEventListener('blur', commit);
+
+        container.appendChild(input);
+        input.focus();
+        input.select();
+      }
+
+      /**
+       * Plots the sleep polyline and dots with exact pixel coordinates matching the HTML grid.
+       * Row 12 center = 0.5 * SLEEP_ROW_H; Row 1 center = 11.5 * SLEEP_ROW_H.
+       */
+      function renderSleepSvg(svgEl, daysCount, monthData) {
+        svgEl.innerHTML = '';
+        const points = [];
+
+        for (let d = 1; d <= daysCount; d++) {
+          const val = monthData.sleepLogs[String(d)];
+          if (typeof val === 'number' && !Number.isNaN(val)) {
+            const clamped = Math.max(0, Math.min(12, val));
+            const cx = (d - 0.5) * DAY_COL;
+            const cy = clamped === 0
+              ? (12 * SLEEP_ROW_H) - 3
+              : (12 - clamped + 0.5) * SLEEP_ROW_H;
+            points.push({ d, val: clamped, cx, cy });
+          }
+        }
+
+        // Draw connecting line across logged days
+        if (points.length >= 2) {
+          const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+          poly.setAttribute('points', points.map(p => `${p.cx},${p.cy}`).join(' '));
+          poly.setAttribute('fill', 'none');
+          poly.setAttribute('stroke', '#1f2328');
+          poly.setAttribute('stroke-width', '2');
+          poly.setAttribute('stroke-linejoin', 'round');
+          poly.setAttribute('stroke-linecap', 'round');
+          svgEl.appendChild(poly);
+        }
+
+        // Draw ink dots
+        points.forEach((p) => {
+          const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          dot.setAttribute('cx', String(p.cx));
+          dot.setAttribute('cy', String(p.cy));
+          dot.setAttribute('r', '4');
+          dot.setAttribute('fill', '#1f2328');
+          dot.setAttribute('stroke', '#fbfaf6');
+          dot.setAttribute('stroke-width', '1.5');
+          dot.setAttribute('class', 'sleep-dot-hit');
+
+          dot.addEventListener('mouseenter', (e) => {
+            const dateStr = `${MONTH_NAMES[activeMonth].slice(0, 3)} ${p.d}, ${activeYear}`;
+            showSleepTooltip(e.clientX, e.clientY, `${dateStr}: ${p.val} hrs`);
+          });
+          dot.addEventListener('mousemove', (e) => {
+            moveSleepTooltip(e.clientX, e.clientY);
+          });
+          dot.addEventListener('mouseleave', hideSleepTooltip);
+          dot.addEventListener('click', () => {
+            renderQuickSleepBar(p.d);
+          });
+
+          svgEl.appendChild(dot);
+        });
+      }
+
+      function showSleepTooltip(x, y, text) {
+        el.sleepTooltip.textContent = text;
+        el.sleepTooltip.style.left = `${x}px`;
+        el.sleepTooltip.style.top = `${y}px`;
+        el.sleepTooltip.classList.add('visible');
+      }
+
+      function moveSleepTooltip(x, y) {
+        el.sleepTooltip.style.left = `${x}px`;
+        el.sleepTooltip.style.top = `${y}px`;
+      }
+
+      function hideSleepTooltip() {
+        el.sleepTooltip.classList.remove('visible');
+      }
+
+      /* ========================================================================
+         RENDERING: DAILY MICRO-JOURNAL
+         ======================================================================== */
+      function renderJournal() {
+        const daysCount = getDaysInMonth(activeYear, activeMonth);
+        const monthData = ensureMonthData(activeYear, activeMonth);
+        el.journalList.innerHTML = '';
+
+        for (let d = 1; d <= daysCount; d++) {
+          const line = document.createElement('div');
+          line.className = 'journal-line';
+          if (isToday(activeYear, activeMonth, d)) line.classList.add('is-today');
+
+          const dateCol = document.createElement('div');
+          dateCol.className = 'journal-date-col';
+          const wk = WEEKDAY_SHORT[new Date(activeYear, activeMonth, d).getDay()];
+          dateCol.innerHTML = `<span class="journal-day-num">${d}</span><span class="journal-day-wk">${wk}</span>`;
+
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.className = 'journal-input';
+          input.value = monthData.dailyNotes[String(d)] || '';
+          input.placeholder = d === 1 ? 'Write a short highlight for the day...' : '';
+          input.setAttribute('aria-label', `Journal note for ${MONTH_NAMES[activeMonth]} ${d}, ${activeYear}`);
+
+          input.addEventListener('input', () => {
+            const val = input.value;
+            if (val.trim() === '') {
+              delete monthData.dailyNotes[String(d)];
+            } else {
+              monthData.dailyNotes[String(d)] = val;
+            }
+            saveData();
+            flashJournalSaved();
+            renderSidebar();
+          });
+
+          line.appendChild(dateCol);
+          line.appendChild(input);
+          el.journalList.appendChild(line);
+        }
+      }
+
+      /* ========================================================================
+         RENDERING: YEAR VIEW (2027 GOALS TICK LIST)
+         ======================================================================== */
+      function renderYearGoals() {
+        const goals = ensureYearGoals();
+        el.yearGoalsList.innerHTML = '';
+
+        const completedCount = goals.filter(g => g.completed).length;
+        el.yearGoalsProgress.textContent = `${completedCount} / ${goals.length} completed`;
+
+        if (goals.length === 0) {
+          const emptyLi = document.createElement('li');
+          emptyLi.className = 'goal-empty';
+          emptyLi.textContent = 'No 2027 goals added yet. Type one above and click Add!';
+          el.yearGoalsList.appendChild(emptyLi);
+          return;
+        }
+
+        goals.forEach((goal) => {
+          const li = document.createElement('li');
+          li.className = 'goal-item';
+          if (goal.completed) li.classList.add('completed');
+
+          const checkBtn = document.createElement('button');
+          checkBtn.type = 'button';
+          checkBtn.className = 'goal-check-btn';
+          checkBtn.setAttribute('role', 'checkbox');
+          checkBtn.setAttribute('aria-checked', String(Boolean(goal.completed)));
+          checkBtn.setAttribute('aria-label', `Mark "${goal.text}" as ${goal.completed ? 'incomplete' : 'complete'}`);
+          if (goal.completed) {
+            checkBtn.appendChild(createCheckSvg());
+          }
+
+          const toggleComplete = () => {
+            goal.completed = !goal.completed;
+            saveData();
+            renderYearGoals();
+          };
+
+          checkBtn.addEventListener('click', toggleComplete);
+
+          const textSpan = document.createElement('span');
+          textSpan.className = 'goal-text';
+          textSpan.textContent = goal.text;
+          textSpan.addEventListener('click', toggleComplete);
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn btn-danger btn-sm';
+          delBtn.textContent = 'Delete';
+          delBtn.setAttribute('aria-label', `Delete goal "${goal.text}"`);
+          delBtn.addEventListener('click', () => {
+            appData.yearGoals2027 = goals.filter(g => g.id !== goal.id);
+            saveData();
+            renderYearGoals();
+            renderSidebar();
+            showToast('Goal deleted');
+          });
+
+          li.appendChild(checkBtn);
+          li.appendChild(textSpan);
+          li.appendChild(delBtn);
+          el.yearGoalsList.appendChild(li);
+        });
+      }
+
+      function renderAll() {
+        ensureMonthData(activeYear, activeMonth);
+        ensureYearGoals();
+        renderHeader();
+        renderSidebar();
+
+        if (activeView === 'year') {
+          el.quickSleepBar.classList.add('is-hidden');
+          el.gridSection.classList.add('is-hidden');
+          el.journalSection.classList.add('is-hidden');
+          el.yearGoalsSection.classList.remove('is-hidden');
+          renderYearGoals();
+        } else {
+          el.yearGoalsSection.classList.add('is-hidden');
+          el.quickSleepBar.classList.remove('is-hidden');
+          el.gridSection.classList.remove('is-hidden');
+          el.journalSection.classList.remove('is-hidden');
+          renderQuickSleepBar();
+          renderUnifiedGrid();
+          renderJournal();
+        }
+      }
+
+      /* ========================================================================
+         NEW YEAR 2027 FIRECRACKERS BOOM ANIMATION (12:00 AM ON 1/1/2027)
+         ======================================================================== */
+      let fireworksRaf = null;
+      let fireworksStopTimer = null;
+      let fireworksLaunchTimer = null;
+      let fireworksRunning = false;
+
+      function stopFirecrackersBoom() {
+        fireworksRunning = false;
+        if (fireworksRaf) cancelAnimationFrame(fireworksRaf);
+        if (fireworksLaunchTimer) clearInterval(fireworksLaunchTimer);
+        if (fireworksStopTimer) clearTimeout(fireworksStopTimer);
+        fireworksRaf = null;
+        fireworksLaunchTimer = null;
+        fireworksStopTimer = null;
+
+        el.fireworksOverlay.classList.remove('active');
+        el.fireworksOverlay.setAttribute('aria-hidden', 'true');
+        const ctx = el.fireworksCanvas.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, el.fireworksCanvas.width, el.fireworksCanvas.height);
+      }
+
+      function launchFirecrackersBoom() {
+        stopFirecrackersBoom();
+        fireworksRunning = true;
+
+        const canvas = el.fireworksCanvas;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        function resizeCanvas() {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas, { passive: true });
+
+        // Retrigger banner pop animation
+        el.boomBanner.style.animation = 'none';
+        void el.boomBanner.offsetWidth;
+        el.boomBanner.style.animation = '';
+
+        el.fireworksOverlay.classList.add('active');
+        el.fireworksOverlay.setAttribute('aria-hidden', 'false');
+
+        const colors = [
+          '#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0',
+          '#ff9f1c', '#f72585', '#ffffff', '#b8f2e6'
+        ];
+        const rockets = [];
+        const particles = [];
+        const shockwaves = [];
+
+        function spawnRocket(startX) {
+          const w = canvas.width;
+          const h = canvas.height;
+          const x = typeof startX === 'number' ? startX : w * (0.15 + Math.random() * 0.7);
+          const targetY = h * (0.16 + Math.random() * 0.36);
+          const color = colors[Math.floor(Math.random() * colors.length)];
+          rockets.push({
+            x,
+            y: h + 10,
+            vx: (Math.random() - 0.5) * 2.4,
+            vy: -(11 + Math.random() * 4.5),
+            targetY,
+            color,
+            trail: []
+          });
+        }
+
+        function explode(x, y, baseColor) {
+          const count = 65 + Math.floor(Math.random() * 45);
+          shockwaves.push({ x, y, r: 4, maxR: 75 + Math.random() * 45, alpha: 0.9, color: baseColor });
+
+          for (let i = 0; i < count; i++) {
+            const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+            const speed = 1.6 + Math.random() * 6.8;
+            particles.push({
+              x,
+              y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              alpha: 1,
+              decay: 0.011 + Math.random() * 0.016,
+              size: 1.8 + Math.random() * 2.4,
+              color: Math.random() < 0.25 ? '#ffffff' : baseColor,
+              sparkle: Math.random() < 0.35
+            });
+          }
+        }
+
+        // Initial triple boom burst right away
+        spawnRocket(canvas.width * 0.25);
+        spawnRocket(canvas.width * 0.5);
+        spawnRocket(canvas.width * 0.75);
+
+        fireworksLaunchTimer = setInterval(() => {
+          if (!fireworksRunning) return;
+          spawnRocket();
+          if (Math.random() < 0.55) spawnRocket();
+        }, 420);
+
+        function tick() {
+          if (!fireworksRunning) {
+            window.removeEventListener('resize', resizeCanvas);
+            return;
+          }
+
+          ctx.fillStyle = 'rgba(8, 10, 18, 0.22)';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          // Update & draw shockwaves
+          for (let i = shockwaves.length - 1; i >= 0; i--) {
+            const s = shockwaves[i];
+            s.r += 4.2;
+            s.alpha *= 0.88;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.strokeStyle = s.color;
+            ctx.globalAlpha = Math.max(0, s.alpha);
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+            if (s.alpha < 0.03 || s.r > s.maxR) shockwaves.splice(i, 1);
+          }
+
+          // Update & draw rockets
+          for (let i = rockets.length - 1; i >= 0; i--) {
+            const r = rockets[i];
+            r.trail.push({ x: r.x, y: r.y });
+            if (r.trail.length > 8) r.trail.shift();
+
+            r.x += r.vx;
+            r.y += r.vy;
+            r.vy += 0.16;
+
+            ctx.save();
+            ctx.beginPath();
+            for (let t = 0; t < r.trail.length; t++) {
+              const pt = r.trail[t];
+              if (t === 0) ctx.moveTo(pt.x, pt.y);
+              else ctx.lineTo(pt.x, pt.y);
+            }
+            ctx.strokeStyle = r.color;
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(r.x, r.y, 2.8, 0, Math.PI * 2);
+            ctx.fillStyle = '#fff';
+            ctx.fill();
+            ctx.restore();
+
+            if (r.y <= r.targetY || r.vy >= -0.5) {
+              explode(r.x, r.y, r.color);
+              rockets.splice(i, 1);
+            }
+          }
+
+          // Update & draw firecracker sparks
+          for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vx *= 0.985;
+            p.vy = p.vy * 0.985 + 0.075; // gravity
+            p.alpha -= p.decay;
+
+            if (p.alpha <= 0) {
+              particles.splice(i, 1);
+              continue;
+            }
+
+            ctx.save();
+            ctx.globalAlpha = p.sparkle && Math.random() < 0.4 ? 1 : Math.max(0, p.alpha);
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          fireworksRaf = requestAnimationFrame(tick);
+        }
+
+        fireworksRaf = requestAnimationFrame(tick);
+
+        // Auto-close cleanly after 14 seconds (user can also click Close anytime)
+        fireworksStopTimer = setTimeout(() => {
+          stopFirecrackersBoom();
+        }, 14000);
+      }
+
+      let wasBefore2027OnLoad = Date.now() < TARGET_2027_MS;
+      let midnightBoomTriggered = false;
+
+      function updateCountdownAndCheckMidnight() {
+        const now = Date.now();
+        const diff = TARGET_2027_MS - now;
+
+        if (diff > 0) {
+          const totalSec = Math.floor(diff / 1000);
+          const days = Math.floor(totalSec / 86400);
+          const hrs = Math.floor((totalSec % 86400) / 3600);
+          const mins = Math.floor((totalSec % 3600) / 60);
+          const secs = totalSec % 60;
+          const pad = n => String(n).padStart(2, '0');
+          const dayPrefix = days > 0 ? `${days}d ` : '';
+          el.newYearCountdown.textContent = `2027 Boom in ${dayPrefix}${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+          return;
+        }
+
+        el.newYearCountdown.textContent = 'Welcome to 2027!';
+
+        if (!midnightBoomTriggered) {
+          let alreadyPlayed = false;
+          try {
+            alreadyPlayed = localStorage.getItem(BOOM_PLAYED_KEY) === '1';
+          } catch (err) {
+            alreadyPlayed = false;
+          }
+
+          const withinFirstMinuteOf2027 = now >= TARGET_2027_MS && now < TARGET_2027_MS + 60000;
+          if ((wasBefore2027OnLoad || withinFirstMinuteOf2027) && !alreadyPlayed) {
+            midnightBoomTriggered = true;
+            try {
+              localStorage.setItem(BOOM_PLAYED_KEY, '1');
+            } catch (err) {
+              // ignore storage errors
+            }
+            launchFirecrackersBoom();
+          } else {
+            midnightBoomTriggered = true;
+          }
+        }
+      }
+
+      /* ========================================================================
+         SIDEBAR & MODAL CONTROLS
+         ======================================================================== */
+      function openSidebar() {
+        sidebarYear = activeYear;
+        renderSidebar();
+        el.drawerBackdrop.classList.add('open');
+        el.sidebarDrawer.classList.add('open');
+        el.drawerBackdrop.setAttribute('aria-hidden', 'false');
+      }
+
+      function closeSidebar() {
+        el.drawerBackdrop.classList.remove('open');
+        el.sidebarDrawer.classList.remove('open');
+        el.drawerBackdrop.setAttribute('aria-hidden', 'true');
+      }
+
+      function openExportModal() {
+        resetConfirmPending = false;
+        el.resetDataBtn.textContent = 'Reset to Hardcoded Data';
+        el.importErrorMsg.style.display = 'none';
+        el.importTextarea.value = '';
+        el.exportModalBackdrop.classList.add('open');
+        el.exportModalBackdrop.setAttribute('aria-hidden', 'false');
+      }
+
+      function closeExportModal() {
+        el.exportModalBackdrop.classList.remove('open');
+        el.exportModalBackdrop.setAttribute('aria-hidden', 'true');
+      }
+
+      /* ========================================================================
+         HARDCODE / EXPORT / IMPORT FEATURES
+         ======================================================================== */
+      function getFormattedHardcodedBlock() {
+        const jsonStr = JSON.stringify(appData, null, 2);
+        return `const HARDCODED_DATA = ${jsonStr};`;
+      }
+
+      function downloadUpdatedHtml() {
+        const clone = document.documentElement.cloneNode(true);
+
+        const removeOpenIds = ['drawerBackdrop', 'sidebarDrawer', 'exportModalBackdrop'];
+        removeOpenIds.forEach(id => {
+          const node = clone.querySelector('#' + id);
+          if (node) {
+            node.classList.remove('open');
+            node.setAttribute('aria-hidden', 'true');
+          }
+        });
+
+        const fwOverlay = clone.querySelector('#fireworksOverlay');
+        if (fwOverlay) {
+          fwOverlay.classList.remove('active');
+          fwOverlay.setAttribute('aria-hidden', 'true');
+        }
+
+        const showMonthlyIds = ['quickSleepBar', 'gridSection', 'journalSection'];
+        showMonthlyIds.forEach(id => {
+          const node = clone.querySelector('#' + id);
+          if (node) node.classList.remove('is-hidden');
+        });
+        const yearSec = clone.querySelector('#yearGoalsSection');
+        if (yearSec) yearSec.classList.add('is-hidden');
+
+        const clearIds = ['unifiedGrid', 'journalList', 'sidebarMonthList', 'sleepDaySelect', 'yearGoalsList'];
+        clearIds.forEach(id => {
+          const node = clone.querySelector('#' + id);
+          if (node) node.innerHTML = '';
+        });
+
+        const toastNode = clone.querySelector('#toast');
+        if (toastNode) {
+          toastNode.classList.remove('visible');
+          toastNode.textContent = '';
+        }
+
+        const tooltipNode = clone.querySelector('#sleepTooltip');
+        if (tooltipNode) {
+          tooltipNode.classList.remove('visible');
+          tooltipNode.textContent = '';
+        }
+
+        const importTa = clone.querySelector('#importTextarea');
+        if (importTa) importTa.textContent = '';
+
+        const scripts = clone.querySelectorAll('script');
+        let replaced = false;
+        const replacement = `/* HARDCODED_DATA_START */\n    ${getFormattedHardcodedBlock()}\n    /* HARDCODED_DATA_END */`;
+
+        scripts.forEach(sc => {
+          if (sc.textContent && sc.textContent.includes('/* HARDCODED_DATA_START */')) {
+            sc.textContent = sc.textContent.replace(
+              /\/\* HARDCODED_DATA_START \*\/[\s\S]*?\/\* HARDCODED_DATA_END \*\//,
+              () => replacement
+            );
+            replaced = true;
+          }
+        });
+
+        if (!replaced) {
+          showToast('Could not locate HARDCODED_DATA block.');
+          return;
+        }
+
+        const finalHtml = '<!DOCTYPE html>\n' + clone.outerHTML;
+        const blob = new Blob([finalHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Downloaded updated index.html!');
+      }
+
+      function copyHardcodedJsonBlock() {
+        const snippet = getFormattedHardcodedBlock();
+        const ta = document.createElement('textarea');
+        ta.value = snippet;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (err) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+
+        if (ok) {
+          showToast('Copied HARDCODED_DATA block to clipboard!');
+        } else {
+          showToast('Copy failed. Please download the HTML file instead.');
+        }
+      }
+
+      function parseAndImportData(rawText) {
+        el.importErrorMsg.style.display = 'none';
+        let cleaned = rawText.trim();
+        if (!cleaned) {
+          showImportError('Please paste JSON data or upload a .json file.');
+          return;
+        }
+
+        cleaned = cleaned
+          .replace(/^\/\*[\s\S]*?\*\/\s*/g, '')
+          .replace(/^(?:const|let|var)\s+HARDCODED_DATA\s*=\s*/i, '')
+          .replace(/;\s*(?:\/\*[\s\S]*?\*\/\s*)?$/g, '');
+
+        try {
+          const parsed = JSON.parse(cleaned);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            throw new Error('Root data must be a JSON object keyed by "YYYY-MM".');
+          }
+          appData = parsed;
+          saveData();
+          renderAll();
+          closeExportModal();
+          showToast('Data imported successfully!');
+        } catch (err) {
+          showImportError('Invalid JSON format: ' + err.message);
+        }
+      }
+
+      function showImportError(msg) {
+        el.importErrorMsg.textContent = msg;
+        el.importErrorMsg.style.display = 'block';
+      }
+
+      /* ========================================================================
+         EVENT LISTENERS
+         ======================================================================== */
+      el.openSidebarBtn.addEventListener('click', openSidebar);
+      el.closeSidebarBtn.addEventListener('click', closeSidebar);
+      el.drawerBackdrop.addEventListener('click', closeSidebar);
+
+      el.prevYearBtn.addEventListener('click', () => {
+        sidebarYear -= 1;
+        renderSidebar();
+      });
+
+      el.nextYearBtn.addEventListener('click', () => {
+        sidebarYear += 1;
+        renderSidebar();
+      });
+
+      el.jumpTodayBtn.addEventListener('click', () => {
+        activeView = 'month';
+        activeYear = today.getFullYear();
+        activeMonth = today.getMonth();
+        sidebarYear = activeYear;
+        renderAll();
+        closeSidebar();
+      });
+
+      el.sidebarExportBtn.addEventListener('click', () => {
+        closeSidebar();
+        openExportModal();
+      });
+
+      el.prevMonthBtn.addEventListener('click', () => {
+        if (activeView === 'year') {
+          activeView = 'month';
+          renderAll();
+          return;
+        }
+        activeMonth -= 1;
+        if (activeMonth < 0) {
+          activeMonth = 11;
+          activeYear -= 1;
+        }
+        renderAll();
+      });
+
+      el.nextMonthBtn.addEventListener('click', () => {
+        if (activeView === 'year') {
+          activeView = 'month';
+          renderAll();
+          return;
+        }
+        activeMonth += 1;
+        if (activeMonth > 11) {
+          activeMonth = 0;
+          activeYear += 1;
+        }
+        renderAll();
+      });
+
+      // Add 2027 Goal
+      el.addGoalForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = el.newGoalInput.value.trim();
+        if (!text) return;
+        const goals = ensureYearGoals();
+        goals.push({
+          id: 'g_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+          text,
+          completed: false
+        });
+        el.newGoalInput.value = '';
+        saveData();
+        renderYearGoals();
+        renderSidebar();
+        showToast('Goal added!');
+      });
+
+      // Preview & Close Firecrackers
+      el.previewBoomBtn.addEventListener('click', launchFirecrackersBoom);
+      el.closeFireworksBtn.addEventListener('click', stopFirecrackersBoom);
+
+      // Quick Sleep Bar Sync & Save
+      el.sleepDaySelect.addEventListener('change', () => {
+        const d = Number(el.sleepDaySelect.value);
+        syncSleepInputsToDay(d);
+      });
+
+      el.sleepRangeInput.addEventListener('input', () => {
+        const v = Number(el.sleepRangeInput.value);
+        el.sleepNumInput.value = String(v);
+        el.sleepLiveVal.textContent = `${v} hrs`;
+      });
+
+      el.sleepNumInput.addEventListener('input', () => {
+        let v = Number(el.sleepNumInput.value);
+        if (Number.isNaN(v)) return;
+        v = Math.max(0, Math.min(12, Math.round(v * 2) / 2));
+        el.sleepRangeInput.value = String(v);
+        el.sleepLiveVal.textContent = `${v} hrs`;
+      });
+
+      function saveQuickSleep() {
+        const d = Number(el.sleepDaySelect.value);
+        let v = Number(el.sleepNumInput.value);
+        if (Number.isNaN(v)) v = 0;
+        v = Math.max(0, Math.min(12, Math.round(v * 2) / 2));
+        el.sleepNumInput.value = String(v);
+        el.sleepRangeInput.value = String(v);
+        el.sleepLiveVal.textContent = `${v} hrs`;
+
+        const monthData = ensureMonthData(activeYear, activeMonth);
+        monthData.sleepLogs[String(d)] = v;
+        saveData();
+
+        const svgEl = el.unifiedGrid.querySelector('.sleep-svg-overlay');
+        if (svgEl) {
+          renderSleepSvg(svgEl, getDaysInMonth(activeYear, activeMonth), monthData);
+        }
+        renderSidebar();
+        showToast(`Saved ${v} hrs for Day ${d}`);
+      }
+
+      el.saveSleepBtn.addEventListener('click', saveQuickSleep);
+      el.sleepNumInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          saveQuickSleep();
+        }
+      });
+
+      el.clearSleepBtn.addEventListener('click', () => {
+        const d = Number(el.sleepDaySelect.value);
+        const monthData = ensureMonthData(activeYear, activeMonth);
+        delete monthData.sleepLogs[String(d)];
+        saveData();
+
+        const svgEl = el.unifiedGrid.querySelector('.sleep-svg-overlay');
+        if (svgEl) {
+          renderSleepSvg(svgEl, getDaysInMonth(activeYear, activeMonth), monthData);
+        }
+        renderSidebar();
+        showToast(`Cleared sleep log for Day ${d}`);
+      });
+
+      // Modal Events
+      el.openExportModalBtn.addEventListener('click', openExportModal);
+      el.closeExportModalBtn.addEventListener('click', closeExportModal);
+      el.exportModalBackdrop.addEventListener('click', (e) => {
+        if (e.target === el.exportModalBackdrop) closeExportModal();
+      });
+
+      el.downloadHtmlBtn.addEventListener('click', downloadUpdatedHtml);
+      el.copyJsonBlockBtn.addEventListener('click', copyHardcodedJsonBlock);
+      el.importJsonBtn.addEventListener('click', () => {
+        parseAndImportData(el.importTextarea.value);
+      });
+
+      el.importFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          el.importTextarea.value = String(reader.result || '');
+          parseAndImportData(el.importTextarea.value);
+          el.importFileInput.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      // Two-step inline confirmation for Reset (no native confirm())
+      el.resetDataBtn.addEventListener('click', () => {
+        if (!resetConfirmPending) {
+          resetConfirmPending = true;
+          el.resetDataBtn.textContent = 'Click again to confirm reset';
+          return;
+        }
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch (err) {
+          console.warn(err);
+        }
+        appData = deepClone(HARDCODED_DATA || {});
+        resetConfirmPending = false;
+        el.resetDataBtn.textContent = 'Reset to Hardcoded Data';
+        renderAll();
+        closeExportModal();
+        showToast('Reset to hardcoded data.');
+      });
+
+      // Global Escape key handler
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeSidebar();
+          closeExportModal();
+          stopFirecrackersBoom();
+        }
+      });
+
+      /* ========================================================================
+         INITIALIZATION
+         ======================================================================== */
+      document.addEventListener('DOMContentLoaded', () => {
+        loadData();
+        renderAll();
+        updateCountdownAndCheckMidnight();
+        setInterval(updateCountdownAndCheckMidnight, 250);
+      });
+    })();
+  </script>
+</body>
+</html>
